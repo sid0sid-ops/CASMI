@@ -112,12 +112,44 @@ def find_files(pattern: str, roots=SEARCH_ROOTS) -> list[Path]:
     return out
 
 
-COMP_CANDS = [p.parent for p in find_files("test.parquet") if (p.parent / "train.parquet").is_file() and (p.parent / "sample_submission.csv").is_file()]
-assert COMP_CANDS, "Competition directory (train.parquet + test.parquet + sample_submission.csv) not found!"
-COMP_DIR = COMP_CANDS[0]
-TEST_PATH = COMP_DIR / "test.parquet"
-TRAIN_PATH = COMP_DIR / "train.parquet"
-SAMPLE_SUB_PATH = COMP_DIR / "sample_submission.csv"
+def _has_ms2_schema(p: Path) -> bool:
+    try:
+        return "ms2_mzs" in set(pq.ParquetFile(p).schema.names)
+    except Exception:
+        return False
+
+
+_EXPLICIT_COMP = [
+    Path("/kaggle/input/competitions/enveda-CASMI26-molecule-id-mass-spectra"),
+    Path("/kaggle/input/enveda-CASMI26-molecule-id-mass-spectra"),
+    Path("/kaggle/input/enveda-casmi26-molecule-id-mass-spectra"),
+    Path("./data/competition"),
+]
+_GLOB_COMP = [p.parent for p in find_files("test.parquet")]
+COMP_CANDS = [
+    p for p in (_EXPLICIT_COMP + _GLOB_COMP)
+    if (p / "test.parquet").is_file()
+    and (p / "sample_submission.csv").is_file()
+    and (p / "train.parquet").is_file()
+    and _has_ms2_schema(p / "train.parquet")
+]
+if not COMP_CANDS:
+    # Fallback: resolve test/sample_sub and train independently, requiring ms2_mzs on train
+    _tp = next((p for p in _EXPLICIT_COMP if (p / "test.parquet").is_file()), None) or find_file("test.parquet")
+    assert _tp is not None, "test.parquet not found!"
+    COMP_DIR = _tp if _tp.is_dir() else _tp.parent
+    TEST_PATH = COMP_DIR / "test.parquet"
+    SAMPLE_SUB_PATH = COMP_DIR / "sample_submission.csv"
+    _trains = [p for p in find_files("train.parquet") if _has_ms2_schema(p)]
+    assert _trains, "No train.parquet containing ms2_mzs found!"
+    TRAIN_PATH = _trains[0]
+else:
+    COMP_DIR = COMP_CANDS[0]
+    TEST_PATH = COMP_DIR / "test.parquet"
+    TRAIN_PATH = COMP_DIR / "train.parquet"
+    SAMPLE_SUB_PATH = COMP_DIR / "sample_submission.csv"
+
+print(f"[Paths] COMP_DIR={COMP_DIR} | TRAIN_PATH={TRAIN_PATH}")
 
 SAMPLE_SUB = pd.read_csv(SAMPLE_SUB_PATH, dtype=str)
 SAMPLE_IDS = SAMPLE_SUB["molecule_id"].tolist()
@@ -351,6 +383,8 @@ try:
             mzs.append(m2)
             its.append(i2)
             total += len(m2)
+            if rg % 10 == 0:
+                print(f"[Stage1] spec_cache rg {rg}/{pf.metadata.num_row_groups} ({total:,} peaks, {time.time() - t1:.1f}s)", flush=True)
         meta_df = pd.concat(metas, ignore_index=True)
         np.save(ENGINE_WORK / "spec_off.npy", np.concatenate([[0]] + offs).astype(np.int64))
         np.save(ENGINE_WORK / "spec_mz.npy", np.concatenate(mzs))
