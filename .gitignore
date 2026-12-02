@@ -1,0 +1,44 @@
+# Python / Environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Large Competition Data, Datasets, Wheels & Checkpoints (download via scripts/setup_desktop_3090.sh)
+data/
+wheels/
+checkpoints/
+working/
+runs/
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.npy
+*.npz
+*.pkl
+*.whl
+*.zip
+*.tar.gz
+
+# Outputs & Temporary Files
+submission*.csv
+*.tmp.csv
+*.log
+
+# Secrets & Credentials (NEVER commit tokens or keys)
+.env
+.env.*
+*access_token*
+kaggle.json
+*.pem
+*.key

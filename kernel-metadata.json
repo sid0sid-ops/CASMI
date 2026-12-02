@@ -1,0 +1,30 @@
+{
+  "id": "sid0sid/enveda-casmi26-v4-rrf-fpnet-frnet",
+  "title": "Enveda CASMI26 v4 RRF FPNet FRNet",
+  "code_file": "casmi26_submission.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "metric/rdkit-2026-3-3-wheel",
+    "samartalwar/casmi-2026-spectral-library-massbankharmonized",
+    "dmitriigluzdov/casmi26-natural-product-knowledge-table",
+    "sanpier/casmi-spectrum-model-v1",
+    "taeyangg4/casmi26-fr3to25-clean",
+    "ahmedberatozer/casmi26-v2-pool",
+    "ahmedberatozer/casmi26-v3-models",
+    "dmitriigluzdov/casmi26-fold-safe-fpnet"
+  ],
+  "competition_sources": [
+    "enveda-CASMI26-molecule-id-mass-spectra"
+  ],
+  "keywords": [
+    "mass-spectrometry",
+    "metabolomics",
+    "cheminformatics",
+    "ensemble"
+  ]
+}

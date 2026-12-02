@@ -1,0 +1,35 @@
+{
+  "id": "sid0sid/enveda-casmi26-v11-hardened-cpu",
+  "title": "Enveda CASMI26 v11 Hardened CPU",
+  "code_file": "casmi26_v11_cpu.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "metric/rdkit-2026-3-3-wheel",
+    "ahmedberatozer/casmi26-v3-models",
+    "ahmedberatozer/casmi26-v2-pool",
+    "dmitriigluzdov/casmi26-fold-safe-fpnet",
+    "dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets",
+    "dmitriigluzdov/casmi26-natural-product-knowledge-table",
+    "samartalwar/casmi-2026-spectral-library-massbankharmonized",
+    "taeyangg4/casmi26-extlib-gnps-full",
+    "sanpier/casmi-spectrum-model-v1",
+    "ishankarnick/casmi-scorer-x1full",
+    "bgunshui/casmi26-scorer-v2-model",
+    "taeyangg4/casmi26-fr3to25-clean",
+    "ishankarnick/casmi26-vt0"
+  ],
+  "competition_sources": [
+    "enveda-CASMI26-molecule-id-mass-spectra"
+  ],
+  "keywords": [
+    "mass-spectrometry",
+    "metabolomics",
+    "cheminformatics",
+    "ensemble"
+  ]
+}

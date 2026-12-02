@@ -1,0 +1,25 @@
+{
+  "id": "sid0sid/enveda-casmi26-gpu-spectral-analog-baseline",
+  "title": "Enveda CASMI26 GPU Spectral Analog Baseline",
+  "code_file": "main.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "metric/rdkit-2026-3-3-wheel",
+    "samartalwar/casmi-2026-spectral-library-massbankharmonized"
+  ],
+  "competition_sources": [
+    "enveda-CASMI26-molecule-id-mass-spectra"
+  ],
+  "kernel_sources": [],
+  "model_sources": [],
+  "keywords": [
+    "biology",
+    "chemistry",
+    "gpu"
+  ]
+}
