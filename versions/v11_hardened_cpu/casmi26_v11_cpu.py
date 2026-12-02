@@ -112,11 +112,12 @@ def find_files(pattern: str, roots=SEARCH_ROOTS) -> list[Path]:
     return out
 
 
-TEST_PATH = find_file("test.parquet")
-TRAIN_PATH = find_file("train.parquet")
-SAMPLE_SUB_PATH = find_file("sample_submission.csv")
-assert TEST_PATH and TRAIN_PATH and SAMPLE_SUB_PATH, "Competition files not found!"
-COMP_DIR = TEST_PATH.parent
+COMP_CANDS = [p.parent for p in find_files("test.parquet") if (p.parent / "train.parquet").is_file() and (p.parent / "sample_submission.csv").is_file()]
+assert COMP_CANDS, "Competition directory (train.parquet + test.parquet + sample_submission.csv) not found!"
+COMP_DIR = COMP_CANDS[0]
+TEST_PATH = COMP_DIR / "test.parquet"
+TRAIN_PATH = COMP_DIR / "train.parquet"
+SAMPLE_SUB_PATH = COMP_DIR / "sample_submission.csv"
 
 SAMPLE_SUB = pd.read_csv(SAMPLE_SUB_PATH, dtype=str)
 SAMPLE_IDS = SAMPLE_SUB["molecule_id"].tolist()
