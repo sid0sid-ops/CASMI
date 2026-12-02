@@ -81,7 +81,7 @@ def main():
         "ionization_mode", "precursor_mz", "ms2_mzs", "ms2_normalized_intensities", "collision_energy_ev",
     ]
     import pyarrow.parquet as pq
-    schema_cols = set(pq.ParquetFile(train_path).schema.names)
+    schema_cols = set(pq.read_schema(train_path).names)
     use_cols = [c for c in cols if c in schema_cols]
     train_df = pd.read_parquet(train_path, columns=use_cols)
     if "collision_energy_ev" not in train_df.columns:

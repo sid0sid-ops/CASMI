@@ -83,7 +83,7 @@ def time_left_s() -> float:
 
 # %%
 # Dynamic asset discovery & Hardened I/O
-SEARCH_ROOTS = ("/kaggle/input", "./data", "./checkpoints", ".")
+SEARCH_ROOTS = ("/kaggle/input", str(Path.home() / ".cache/kagglehub"), "./data", "./checkpoints", ".")
 WORK = Path("/kaggle/working") if Path("/kaggle/working").exists() else Path("./working")
 WORK.mkdir(parents=True, exist_ok=True)
 SUB_PATH = WORK / "submission.csv"
@@ -112,10 +112,25 @@ def find_files(pattern: str, roots=SEARCH_ROOTS) -> list[Path]:
     return out
 
 
+def _arrow_col_names(p: Path) -> set[str]:
+    try:
+        return set(pq.read_schema(p).names)
+    except Exception:
+        pf_tmp = pq.ParquetFile(p)
+        if hasattr(pf_tmp, "schema_arrow"):
+            return set(pf_tmp.schema_arrow.names)
+        return set(pf_tmp.schema.to_arrow_schema().names)
+
+
 def _has_ms2_schema(p: Path) -> bool:
     try:
-        return "ms2_mzs" in set(pq.ParquetFile(p).schema.names)
-    except Exception:
+        cols = _arrow_col_names(p)
+        ok = "ms2_mzs" in cols
+        if not ok:
+            print(f"[PathSkip] {p} missing ms2_mzs; cols={sorted(cols)[:12]}")
+        return ok
+    except Exception as exc:
+        print(f"[PathWarn] schema inspect error on {p}: {exc!r}")
         return False
 
 
@@ -347,7 +362,7 @@ try:
             "precursor_error_ppm", "collision_energy_ev", "collision_energy_orig_units",
             "base_peak_intensity", "num_peaks", "ms2_mzs", "ms2_normalized_intensities",
         ]
-        avail_s = set(pf.schema.names)
+        avail_s = _arrow_col_names(TRAIN_PATH)
         b_cols = [c for c in b_cols if c in avail_s]
         metas, offs, mzs, its = [], [], [], []
         total = 0
@@ -399,7 +414,7 @@ try:
 
     # Load compatible FPNet checkpoints (matching pool.nbits)
     cand_ckpts = []
-    for pat in ("fpnet_full1.pt", "casmi26-v3-models/fpnet_0.pt", "casmi26-v3-models/fpnet_1.pt", "fpnet_fold0.pt", "fpnet_fold1.pt", "fpnet_fold2.pt", "fpnet_fold3.pt", "fpnet_fold4.pt"):
+    for pat in ("fpnet_full1.pt", "fpnet_0.pt", "fpnet_1.pt", "fpnet_fold*.pt"):
         for p in find_files(pat):
             try:
                 ck = torch.load(p, map_location="cpu", weights_only=False)
@@ -410,8 +425,8 @@ try:
     cand_ckpts = list(dict.fromkeys(cand_ckpts))
     # Cap at 5 models on CPU for optimal speed/variance ratio
     use_ckpts = cand_ckpts[:5]
-    print(f"[Stage1] Loading FPNet ModelBank ({len(use_ckpts)}/{len(cand_ckpts)} ckpts) on {DEVICE}...")
-    bank = casmi_fpnet.ModelBank(use_ckpts, device=DEVICE)
+    print(f"[Stage1] Loading FPNet ModelBank ({len(use_ckpts)}/{len(cand_ckpts)} ckpts) on {DEVICE}: {[Path(c).name for c in use_ckpts]}")
+    bank = casmi_fpnet.ModelBank(use_ckpts, device=DEVICE) if use_ckpts else None
 
     ecfg = casmi_engine.EngineCfg(
         ppm_win=10.0,
