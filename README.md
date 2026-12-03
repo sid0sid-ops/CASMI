@@ -84,34 +84,34 @@ Prints MRR@25, Top-1, Top-5, and Top-25 across all five stages without identity 
 
 ### 4. Generate & Verify Local Submission (`working/submission.csv`)
 ```bash
-python casmi26_pipeline.py
+# Run full v12 multi-engine pipeline cleanly on RTX 3090 CUDA GPU (auto-detects GPU):
+python versions/v12_hardened_cpu/casmi26_v12_cpu.py
 ```
-On your RTX 3090, scoring all 400 visible test molecules (1,213 spectra) across all neural models takes well under a minute.
+On your RTX 3090, `V1FE` (`casmi26-v4b-models`), `Engine 2`, `PubChem 105.9M`, `GLACIER`/`ICEBERG`, Quad Neural `V2`, `FRNet`, `Parallax`, `UNIQ 1.1`, and `E180X` all run with automatic CUDA acceleration!
 
 ---
 
 ## Submitting to Kaggle (Fast CPU Commit, Zero Queue Wait)
 
-1. Edit `casmi26_pipeline.py` (never edit `.ipynb` JSON manually).
+1. Edit `versions/v12_hardened_cpu/casmi26_v12_cpu.py` (never edit `.ipynb` JSON manually).
 2. Recompile the Kaggle notebook and verify `nbformat` JSON:
    ```bash
-   python build_notebook.py
+   python build_notebook.py --src versions/v12_hardened_cpu/casmi26_v12_cpu.py --out versions/v12_hardened_cpu/casmi26_v12_cpu.ipynb
    ```
-3. *(Optional)* Upload your RTX 3090 trained `checkpoints/spec2fp_best.pt` as a private Kaggle dataset and add its slug to `dataset_sources` in `kernel-metadata.json`.
+3. *(Optional)* Upload your RTX 3090 trained `checkpoints/spec2fp_best.pt` as a private Kaggle dataset and add its slug to `dataset_sources` in `versions/v12_hardened_cpu/kernel-metadata.json`.
 4. Push & monitor cleanly from terminal:
    ```bash
-   kaggle kernels push -p .
-   kaggle kernels status sid0sid/enveda-casmi26-v4-rrf-fpnet-frnet
-   kaggle kernels logs sid0sid/enveda-casmi26-v4-rrf-fpnet-frnet | tail -n 50
+   kaggle kernels push -p versions/v12_hardened_cpu
+   kaggle kernels status sid0sid/enveda-casmi26-v12-hardened-cpu
    ```
 5. Once `KernelWorkerStatus.COMPLETE`, submit the committed output:
    ```bash
    kaggle competitions submit \
      -c enveda-CASMI26-molecule-id-mass-spectra \
-     -k sid0sid/enveda-casmi26-v4-rrf-fpnet-frnet \
+     -k sid0sid/enveda-casmi26-v12-hardened-cpu \
      -v 1 \
      -f submission.csv \
-     -m "v4: Fold-Safe FPNet + Spec2FPNet + SpecScorer RRF + Congener Net + FRNet"
+     -m "v12: V1FE + Engine2 + PubChem105M + GLACIER/ICEBERG + QuadNeuralV2 + Parallax + UNIQ1.1 + E180X"
    ```
 
 ## Competition & Leakage Rules Check
