@@ -209,6 +209,36 @@ _TAUT_ENUM.SetMaxTautomers(1000)
 _TAUT_ENUM.SetMaxTransforms(1000)
 _IK14_CACHE: dict[str, str] = {}
 _FORMULA_CACHE: dict[str, str] = {}
+_VALID_SMILES_CACHE: dict[str, bool] = {}
+
+
+def is_scientifically_valid_smiles(smiles: str) -> bool:
+    """Enforce OpenSMILES syntax, RDKit sanitization, single-component (no '.' salts), and zero radical/carbene artifacts."""
+    if not isinstance(smiles, str) or not smiles:
+        return False
+    if smiles in _VALID_SMILES_CACHE:
+        return _VALID_SMILES_CACHE[smiles]
+    ok = False
+    try:
+        if any(ch.isspace() or ord(ch) < 32 or ord(ch) > 126 for ch in smiles):
+            raise ValueError("whitespace_or_non_ascii")
+        if "." in smiles or "()" in smiles or any(ch in "!&,;~" for ch in smiles):
+            raise ValueError("salt_empty_branch_or_smarts")
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is None or mol.GetNumAtoms() == 0:
+            raise ValueError("rdkit_parse_failed")
+        if len(Chem.GetMolFrags(mol)) != 1:
+            raise ValueError("disconnected_fragments")
+        if any(a.GetNumRadicalElectrons() > 0 for a in mol.GetAtoms()):
+            raise ValueError("radical_or_carbene_atom")
+        can_smi = Chem.MolToSmiles(mol, canonical=True)
+        if Chem.MolFromSmiles(can_smi) is None:
+            raise ValueError("canonical_roundtrip_failed")
+        ok = True
+    except Exception:
+        ok = False
+    _VALID_SMILES_CACHE[smiles] = ok
+    return ok
 
 
 def canonical_ik14(smiles: str) -> str:
@@ -253,6 +283,8 @@ def dedup_top25(smis: list[str], extra_fallback: list[str] = ()) -> list[str]:
     seen, out = set(), []
     for s in list(smis) + list(extra_fallback) + FALLBACK_SMIS:
         if not s or not isinstance(s, str):
+            continue
+        if not is_scientifically_valid_smiles(s):
             continue
         ik = canonical_ik14(s)
         if not ik or ik in seen:
@@ -1387,8 +1419,8 @@ if __name__ == "__main__":
         (eng2_dir / "pv_fp.py").write_text(PV_FP_SRC, encoding="utf-8")
         (eng2_dir / "eng_runner.py").write_text(ENG_RUNNER_SRC, encoding="utf-8")
         eng_out_p = TMP_CACHE / "eng_lists.json"
-        cmd_e2 = [sys.executable, str(eng2_dir / "eng_runner.py"), str(TEST_PATH), str(TRAIN_PATH), str(eng_out_p)] + fp_v2_pts[:4]
-        rr_e2 = subprocess.run(cmd_e2, capture_output=True, text=True, timeout=int(st2_budget), cwd=str(eng2_dir))
+        cmd_e2 = [sys.executable, str((eng2_dir / "eng_runner.py").resolve()), str(TEST_PATH.resolve()), str(TRAIN_PATH.resolve()), str(eng_out_p.resolve())] + [str(Path(p).resolve()) for p in fp_v2_pts[:4]]
+        rr_e2 = subprocess.run(cmd_e2, capture_output=True, text=True, timeout=int(st2_budget))
         print(rr_e2.stdout[-1500:])
         if rr_e2.returncode != 0:
             print("[Warn] Engine 2 stderr:", rr_e2.stderr[-1200:])
@@ -1638,9 +1670,9 @@ try:
 
     if ice_pkg is not None and gl_pkg is not None and time_left_s() > 2600.0:
         t4 = time.time()
-        # Locate compatible RDKit 2025.3.6 cp313 wheel inside v4g/rdkit-wheels if present
+        # Locate compatible RDKit 2025.3.6 wheel (.whl or .whl.ice) matching runtime Python
         rdkit_2025_whls = [
-            p for p in find_files(f"rdkit-2025.3.6*{_py_tag}*.whl")
+            p for p in find_files(f"rdkit-2025.3.6*{_py_tag}*.whl*")
         ]
         srcs = sorted(glob.glob(str(ice_pkg / "wheels" / "*.whl*")))
         keep_whls = [w for w in srcs if not Path(w).name.lower().startswith("rdkit")]
@@ -1966,7 +1998,7 @@ except Exception as st5_exc:
 NEURAL_EVIDENCE: dict[str, dict[str, dict]] = {}  # mid -> smi -> {neural_score, neural_cos, neural_fp}
 try:
     st6_budget = min(7200.0, time_left_s() - 2000.0)
-    v1_pt = find_file("casmi-spectrum-model-v1/**/final_model.pt")
+    v1_pt = find_file("casmi-spectrum-model-v1/**/final_model.pt") or find_file("casmi_spectrum_model_v1/**/final_model.pt")
     x1_pt = find_file("casmi-scorer-x1full/**/final_model.pt") or find_file("casmi-scorer-x1full/final_model.pt")
     v2_pt = find_file("casmi26-scorer-v2-model/**/final_model.pt") or find_file("casmi26-scorer-v2-model/final_model.pt")
     smol_pt = find_file("casmi26-spec2mol/**/spec2mol.pt")
@@ -2616,14 +2648,18 @@ atomic_write_submission({m: [c["smiles"] for c in cs] for m, cs in STATE.items()
 _final_sub = pd.read_csv(SUB_PATH, dtype=str, keep_default_na=False)
 assert len(_final_sub) == len(SAMPLE_IDS) and _final_sub["molecule_id"].tolist() == SAMPLE_IDS
 _dup_ik = 0
+_bad_sci = 0
 for _row_s in _final_sub["smiles"]:
     _parts = _row_s.split(";")
     assert 1 <= len(_parts) <= 25
+    if any(not is_scientifically_valid_smiles(x) for x in _parts):
+        _bad_sci += 1
     _iks = [canonical_ik14(x) for x in _parts]
     if len(_iks) != len(set(_iks)) or any(not k for k in _iks):
         _dup_ik += 1
+assert _bad_sci == 0, f"Invalid/salt/radical SMILES found on {_bad_sci} rows"
 assert _dup_ik == 0, f"Duplicate/invalid canonical InChIKey14 found on {_dup_ik} rows"
-print(f"[Invariant Check] OK: {len(_final_sub)} rows, 0 duplicate RDKit 2026.03.3 IK14s!")
+print(f"[Invariant Check] OK: {len(_final_sub)} rows, 0 invalid/salt/radical SMILES, 0 duplicate RDKit 2026.03.3 IK14s!")
 
 # Clean heavy temporary caches so /kaggle/working only retains lightweight outputs
 shutil.rmtree(TMP_CACHE, ignore_errors=True)
