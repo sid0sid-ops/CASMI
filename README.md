@@ -102,13 +102,13 @@ On your RTX 3090, `V1FE` (`casmi26-v4b-models`), `Engine 2`, `PubChem 105.9M`, `
 4. Push & monitor cleanly from terminal:
    ```bash
    kaggle kernels push -p versions/v12_hardened_cpu
-   kaggle kernels status sid0sid/enveda-casmi26-v12-hardened-cpu
+   kaggle kernels status sid0sid/enveda-casmi26-v12-full-capacity-cpu
    ```
 5. Once `KernelWorkerStatus.COMPLETE`, submit the committed output:
    ```bash
    kaggle competitions submit \
      -c enveda-CASMI26-molecule-id-mass-spectra \
-     -k sid0sid/enveda-casmi26-v12-hardened-cpu \
+     -k sid0sid/enveda-casmi26-v12-full-capacity-cpu \
      -v 1 \
      -f submission.csv \
      -m "v12: V1FE + Engine2 + PubChem105M + GLACIER/ICEBERG + QuadNeuralV2 + Parallax + UNIQ1.1 + E180X"
