@@ -1,0 +1,34 @@
+{
+  "id": "sid0sid/enveda-casmi26-v13-cpu",
+  "title": "Enveda CASMI26 v13 CPU",
+  "code_file": "enveda_casmi26_v13_cpu.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "dmitriigluzdov/casmi26-attributed-v4g-reproduction-assets",
+    "dmitriigluzdov/casmi26-pubchem-popularity-prior",
+    "dmitriigluzdov/casmi26-fold-safe-fpnet",
+    "dmitriigluzdov/casmi26-natural-product-knowledge-table",
+    "samartalwar/casmi-2026-spectral-library-massbankharmonized",
+    "taeyangg4/casmi26-extlib-gnps-full",
+    "sanpier/casmi-spectrum-model-v1",
+    "ishankarnick/casmi-scorer-x1full",
+    "bgunshui/casmi26-scorer-v2-model",
+    "taeyangg4/casmi26-fr3to25-clean",
+    "ishankarnick/casmi26-vt0",
+    "sid0sid/casmi26-v13-spec2fp"
+  ],
+  "competition_sources": [
+    "enveda-CASMI26-molecule-id-mass-spectra"
+  ],
+  "keywords": [
+    "mass-spectrometry",
+    "metabolomics",
+    "cheminformatics",
+    "ensemble"
+  ]
+}
